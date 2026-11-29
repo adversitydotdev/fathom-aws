@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from ogrl_integration.http import Request, Response
-from ogrl_integration.testing import Cassette, Harness
+from ogrl_integration.testing import Harness
 
 from aws_endpoints import (
     dns_suffix_for,
