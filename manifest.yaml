@@ -9,21 +9,44 @@ runtime:
   entrypoint: aws_integration:app.run
 egress:
   - iam.amazonaws.com
+  - iam.us-gov.amazonaws.com
+  - iam-fips.amazonaws.com
   - "sts.*.amazonaws.com"
+  - "sts.*.us-gov.amazonaws.com"
+  - "sts-fips.*.amazonaws.com"
+  - "sts-fips.*.us-gov.amazonaws.com"
   - "cloudtrail.*.amazonaws.com"
+  - "cloudtrail.*.us-gov.amazonaws.com"
+  - "cloudtrail-fips.*.amazonaws.com"
+  - "cloudtrail-fips.*.us-gov.amazonaws.com"
   - "ec2.*.amazonaws.com"
+  - "ec2.*.us-gov.amazonaws.com"
+  - "ec2-fips.*.amazonaws.com"
+  - "ec2-fips.*.us-gov.amazonaws.com"
   - "rds.*.amazonaws.com"
+  - "rds.*.us-gov.amazonaws.com"
+  - "rds-fips.*.amazonaws.com"
+  - "rds-fips.*.us-gov.amazonaws.com"
   - "kms.*.amazonaws.com"
+  - "kms.*.us-gov.amazonaws.com"
+  - "kms-fips.*.amazonaws.com"
+  - "kms-fips.*.us-gov.amazonaws.com"
   - "guardduty.*.amazonaws.com"
+  - "guardduty.*.us-gov.amazonaws.com"
+  - "guardduty-fips.*.amazonaws.com"
+  - "guardduty-fips.*.us-gov.amazonaws.com"
   - "s3.*.amazonaws.com"
+  - "s3.*.us-gov.amazonaws.com"
+  - "s3-fips.*.amazonaws.com"
+  - "s3-fips.*.us-gov.amazonaws.com"
 config:
   - name: region
     label: Region for CloudTrail and STS
-    pattern: "^(us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9]$"
+    pattern: "^(us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9]$|us-gov-(west|east)-1"
   - name: regions
     label: Regions that query sources with regions "*" read, comma-separated (defaults to the region)
     required: false
-    pattern: "^(us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9](,(us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9])*$"
+    pattern: "^((us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9]|us-gov-(west|east)-1)(,((us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9]|us-gov-(west|east)-1))*$"
 auth:
   - kind: aws_role
     label: Read-only IAM role (SecurityAudit, plus iam:GenerateCredentialReport)
@@ -32,26 +55,26 @@ smithy:
   services:
     iam:
       model: models/iam-2010-05-08.json
-      endpoint: "https://iam.amazonaws.com"
+      endpoint: "https://iam.{dns_suffix}"
       signing_region: us-east-1
     ec2:
       model: models/ec2-2016-11-15.json
-      endpoint: "https://ec2.{region}.amazonaws.com"
+      endpoint: "https://ec2.{region}.{dns_suffix}"
     rds:
       model: models/rds-2014-10-31.json
-      endpoint: "https://rds.{region}.amazonaws.com"
+      endpoint: "https://rds.{region}.{dns_suffix}"
     kms:
       model: models/kms-2014-11-01.json
-      endpoint: "https://kms.{region}.amazonaws.com"
+      endpoint: "https://kms.{region}.{dns_suffix}"
     cloudtrail:
       model: models/cloudtrail-2013-11-01.json
-      endpoint: "https://cloudtrail.{region}.amazonaws.com"
+      endpoint: "https://cloudtrail.{region}.{dns_suffix}"
     guardduty:
       model: models/guardduty-2017-11-28.json
-      endpoint: "https://guardduty.{region}.amazonaws.com"
+      endpoint: "https://guardduty.{region}.{dns_suffix}"
     s3:  # path-style; list buckets per region with params {BucketRegion: $region}
       model: models/s3-2006-03-01.json
-      endpoint: "https://s3.{region}.amazonaws.com"
+      endpoint: "https://s3.{region}.{dns_suffix}"
   # Reads that return content or secrets rather than configuration.
   deny_operations:
     - ec2.GetPasswordData                 # encrypted Windows administrator password

@@ -21,9 +21,12 @@ from urllib.parse import urlencode
 from ogrl_integration import Incomplete, Integration, InvalidConfig, VendorError
 from ogrl_integration.sigv4 import sign
 
+from aws_endpoints import patch_smithy, regional_service_url, resolve, sts_url, use_fips
+
+patch_smithy()
+
 app = Integration("dev.adversity.aws", "0.3.0")
 
-IAM = "https://iam.amazonaws.com/"
 IAM_VERSION = "2010-05-08"
 REPORT_POLLS = 15
 REPORT_WAIT = 2.0
@@ -54,9 +57,11 @@ def _region(ctx) -> str:
 
 
 def _iam(ctx, action: str) -> ET.Element:
-    url = f"{IAM}?{urlencode({'Action': action, 'Version': IAM_VERSION})}"
+    region = _region(ctx)
+    endpoints = resolve(region, fips=use_fips(ctx.env), log=ctx.log)
+    url = f"{endpoints.iam_url}?{urlencode({'Action': action, 'Version': IAM_VERSION})}"
     # Query APIs answer in JSON when asked for it, and the SDK asks by default.
-    response = _signed(ctx, "GET", url, "iam", "us-east-1", {"Accept": "text/xml"})
+    response = _signed(ctx, "GET", url, "iam", endpoints.iam_signing_region, {"Accept": "text/xml"})
     return ET.fromstring(response.body)
 
 
@@ -68,11 +73,12 @@ def _text(root: ET.Element, tag: str) -> str | None:
 @app.validate
 def validate(ctx):
     region = _region(ctx)
+    fips = use_fips(ctx.env)
     body = urlencode({"Action": "GetCallerIdentity", "Version": "2011-06-15"}).encode()
     response = _signed(
         ctx,
         "POST",
-        f"https://sts.{region}.amazonaws.com/",
+        sts_url(region, fips=fips, log=ctx.log),
         "sts",
         region,
         {"Content-Type": "application/x-www-form-urlencoded; charset=utf-8", "Accept": "text/xml"},
@@ -131,10 +137,12 @@ def iam_users(ctx):
 
 
 def _cloudtrail(ctx, region: str, operation: str, payload: dict):
+    fips = use_fips(ctx.env)
+    base = regional_service_url("cloudtrail", region, fips=fips, log=ctx.log)
     response = _signed(
         ctx,
         "POST",
-        f"https://cloudtrail.{region}.amazonaws.com/",
+        base,
         "cloudtrail",
         region,
         {
