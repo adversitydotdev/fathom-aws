@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["id", "name", "conformance_pack", "compliance_status", "region", "account"],
+  "properties": {
+    "id": {"type": "string", "description": "The conformance pack name."},
+    "name": {"type": "string", "description": "The conformance pack name."},
+    "conformance_pack": {"type": "string"},
+    "compliance_status": {"type": "string", "description": "COMPLIANT or NON_COMPLIANT at pack level."},
+    "compliant_rule_count": {"type": "integer"},
+    "non_compliant_rule_count": {"type": "integer"},
+    "region": {"type": "string"},
+    "account": {"type": "string"}
+  }
+}

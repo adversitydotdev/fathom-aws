@@ -30,6 +30,13 @@ def test_identity_templates(monkeypatch):
     assert failing == [f"{arn}root"]
 
 
+def test_config_mfa_rule_template(monkeypatch):
+    rules = collect("config/rule-compliance", "config-rule-compliance", monkeypatch)
+    assert evaluate(template("config-mfa-rule"), rules)[2] is False
+    passing = [{**rules[0], "compliance_type": "COMPLIANT"}]
+    assert evaluate(template("config-mfa-rule"), passing)[2] is True
+
+
 def test_audit_logging_template(monkeypatch):
     trails = collect("trails", "trails", monkeypatch)
     assert evaluate(template("audit-logging"), trails)[2] is True

@@ -106,6 +106,27 @@ def test_validate_signs_with_the_role_session():
     assert "/us-east-1/sts/aws4_request" in headers["Authorization"]
 
 
+def test_config_rule_compliance_merges_pack_membership():
+    rules = {i["rule_name"]: i for i in collect("config/rule-compliance", "config-rule-compliance").items}
+    mfa = rules["mfa-enabled-for-iam-console-access"]
+    assert (mfa["compliance_type"], mfa["conformance_pack"], mfa["non_compliant_resource_count"]) == (
+        "NON_COMPLIANT",
+        "cmmc2-level2-pack",
+        2,
+    )
+    assert (mfa["account"], mfa["region"]) == ("447100000000", "us-east-1")
+    public = rules["s3-bucket-public-read-prohibited"]
+    assert (public["compliance_type"], public["conformance_pack"]) == ("COMPLIANT", None)
+
+
+def test_conformance_pack_compliance_lists_pack_status():
+    collected = collect("config/conformance-pack-compliance", "config-conformance-pack-compliance")
+    packs = {i["conformance_pack"]: i for i in collected.items}
+    cmmc = packs["cmmc2-level2-pack"]
+    assert (cmmc["compliance_status"], cmmc["non_compliant_rule_count"]) == ("NON_COMPLIANT", 1)
+    assert packs["operational-best-practices"]["compliance_status"] == "COMPLIANT"
+
+
 def test_without_role_credentials_the_operation_is_invalid_config():
     app.transport = Cassette(CASSETTES / "sts.json")
     with pytest.raises(HarnessError) as caught:

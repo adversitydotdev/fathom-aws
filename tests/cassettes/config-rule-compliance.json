@@ -1,0 +1,40 @@
+{
+  "interactions": [
+    {
+      "method": "POST",
+      "url": "https://sts.us-east-1.amazonaws.com/",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/xml"
+      },
+      "body": "<GetCallerIdentityResponse xmlns=\"https://sts.amazonaws.com/doc/2011-06-15/\"><GetCallerIdentityResult><Arn>arn:aws:sts::447100000000:assumed-role/ogrl-readonly/ogrl-connection</Arn><UserId>AROAEXAMPLE:ogrl-connection</UserId><Account>447100000000</Account></GetCallerIdentityResult><ResponseMetadata><RequestId>1</RequestId></ResponseMetadata></GetCallerIdentityResponse>"
+    },
+    {
+      "method": "POST",
+      "url": "https://config.us-east-1.amazonaws.com/",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/x-amz-json-1.1"
+      },
+      "body": "{\"ConformancePackComplianceList\": [{\"ConformancePackName\": \"cmmc2-level2-pack\", \"ConformancePackComplianceSummary\": {\"ComplianceStatus\": \"NON_COMPLIANT\", \"CompliantRuleCount\": 10, \"NonCompliantRuleCount\": 1}}]}"
+    },
+    {
+      "method": "POST",
+      "url": "https://config.us-east-1.amazonaws.com/",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/x-amz-json-1.1"
+      },
+      "body": "{\"ConformancePackRuleEvaluationResults\": [{\"ConfigRuleName\": \"mfa-enabled-for-iam-console-access\", \"ComplianceType\": \"NON_COMPLIANT\", \"EvaluationResultIdentifier\": {\"OrderingNumber\": 1}}]}"
+    },
+    {
+      "method": "POST",
+      "url": "https://config.us-east-1.amazonaws.com/",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/x-amz-json-1.1"
+      },
+      "body": "{\"ComplianceByConfigRules\": [{\"ConfigRuleName\": \"mfa-enabled-for-iam-console-access\", \"Compliance\": {\"ComplianceType\": \"NON_COMPLIANT\", \"ComplianceContributorCount\": {\"CappedCount\": 2, \"CapExceeded\": false}}}, {\"ConfigRuleName\": \"s3-bucket-public-read-prohibited\", \"Compliance\": {\"ComplianceType\": \"COMPLIANT\", \"ComplianceContributorCount\": {\"CappedCount\": 0, \"CapExceeded\": false}}}]}"
+    }
+  ]
+}
