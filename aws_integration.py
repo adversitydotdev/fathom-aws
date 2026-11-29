@@ -1,9 +1,12 @@
-"""AWS for OGRL (RFC 0005): IAM users from the credential report, and CloudTrail trails.
+"""AWS for OGRL (RFC 0005): IAM users, CloudTrail trails, and Config compliance.
 
 Credentials come from the `aws_role` connection: the OGRL host assumes the
 organization's read-only role and passes short-lived keys. Requests are signed
 with the SDK's SigV4, so the package needs nothing beyond the SDK.
 The role needs `SecurityAudit` plus `iam:GenerateCredentialReport`.
+
+Config resources use read-only `config:Describe*` and `config:Get*` actions
+already granted by SecurityAudit.
 
 Query sources (OGRL RFC 0007) run over the Smithy models in models/ without
 code here: the manifest's `smithy` block declares the services.
@@ -15,6 +18,7 @@ import io
 import json
 import time
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
@@ -181,3 +185,111 @@ def trails(ctx):
             "latest_delivery": _epoch(status.get("LatestDeliveryTime")),
             "latest_delivery_error": status.get("LatestDeliveryError"),
         }
+
+
+CONFIG_TARGET = "com.amazonaws.config.v20140820.ConfigService.{operation}"
+
+
+def _account(ctx, region: str) -> str:
+    body = urlencode({"Action": "GetCallerIdentity", "Version": "2011-06-15"}).encode()
+    response = _signed(
+        ctx,
+        "POST",
+        f"https://sts.{region}.amazonaws.com/",
+        "sts",
+        region,
+        {"Content-Type": "application/x-www-form-urlencoded; charset=utf-8", "Accept": "text/xml"},
+        body,
+    )
+    account = _text(ET.fromstring(response.body), "Account")
+    if account is None:
+        raise VendorError("GetCallerIdentity returned no account")
+    return account
+
+
+def _config(ctx, region: str, operation: str, payload: dict) -> dict:
+    response = _signed(
+        ctx,
+        "POST",
+        f"https://config.{region}.amazonaws.com/",
+        "config",
+        region,
+        {
+            "Content-Type": "application/x-amz-json-1.1",
+            "X-Amz-Target": CONFIG_TARGET.format(operation=operation),
+        },
+        json.dumps(payload, separators=(",", ":"), sort_keys=True).encode(),
+    )
+    return response.json()
+
+
+def _config_pages(ctx, region: str, operation: str, payload: dict) -> Iterator[dict]:
+    request = dict(payload)
+    while True:
+        page = _config(ctx, region, operation, request)
+        yield page
+        token = page.get("NextToken")
+        if not token:
+            break
+        request = {**payload, "NextToken": token}
+
+
+def _rule_conformance_packs(ctx, region: str) -> dict[str, str]:
+    """Map each Config rule name to the first conformance pack that evaluates it."""
+    rule_to_pack: dict[str, str] = {}
+    for page in _config_pages(ctx, region, "DescribeConformancePackCompliance", {}):
+        for pack in page.get("ConformancePackComplianceList", []):
+            pack_name = pack["ConformancePackName"]
+            details_payload = {"ConformancePackName": pack_name}
+            for details in _config_pages(ctx, region, "GetConformancePackComplianceDetails", details_payload):
+                for result in details.get("ConformancePackRuleEvaluationResults", []):
+                    rule_name = result.get("ConfigRuleName")
+                    if rule_name and rule_name not in rule_to_pack:
+                        rule_to_pack[rule_name] = pack_name
+    return rule_to_pack
+
+
+def _compliance_contributor_count(compliance: dict) -> int:
+    count = (compliance.get("ComplianceContributorCount") or {}).get("CappedCount")
+    return int(count or 0)
+
+
+@app.resource("config/rule-compliance", version=1)
+def config_rule_compliance(ctx):
+    region = _region(ctx)
+    account = _account(ctx, region)
+    rule_to_pack = _rule_conformance_packs(ctx, region)
+    for page in _config_pages(ctx, region, "DescribeComplianceByConfigRule", {}):
+        for row in page.get("ComplianceByConfigRules", []):
+            rule_name = row["ConfigRuleName"]
+            compliance = row.get("Compliance") or {}
+            yield {
+                "id": rule_name,
+                "name": rule_name,
+                "rule_name": rule_name,
+                "compliance_type": compliance.get("ComplianceType", "INSUFFICIENT_DATA"),
+                "conformance_pack": rule_to_pack.get(rule_name),
+                "non_compliant_resource_count": _compliance_contributor_count(compliance),
+                "region": region,
+                "account": account,
+            }
+
+
+@app.resource("config/conformance-pack-compliance", version=1)
+def config_conformance_pack_compliance(ctx):
+    region = _region(ctx)
+    account = _account(ctx, region)
+    for page in _config_pages(ctx, region, "DescribeConformancePackCompliance", {}):
+        for pack in page.get("ConformancePackComplianceList", []):
+            pack_name = pack["ConformancePackName"]
+            summary = pack.get("ConformancePackComplianceSummary") or {}
+            yield {
+                "id": pack_name,
+                "name": pack_name,
+                "conformance_pack": pack_name,
+                "compliance_status": summary.get("ComplianceStatus", "NON_COMPLIANT"),
+                "compliant_rule_count": int(summary.get("CompliantRuleCount", 0) or 0),
+                "non_compliant_rule_count": int(summary.get("NonCompliantRuleCount", 0) or 0),
+                "region": region,
+                "account": account,
+            }

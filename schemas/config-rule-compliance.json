@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "required": ["id", "name", "rule_name", "compliance_type", "region", "account", "non_compliant_resource_count"],
+  "properties": {
+    "id": {"type": "string", "description": "The Config rule name."},
+    "name": {"type": "string", "description": "The Config rule name."},
+    "rule_name": {"type": "string"},
+    "compliance_type": {
+      "type": "string",
+      "description": "COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, or INSUFFICIENT_DATA."
+    },
+    "conformance_pack": {"type": ["string", "null"]},
+    "non_compliant_resource_count": {"type": "integer"},
+    "region": {"type": "string"},
+    "account": {"type": "string"}
+  }
+}

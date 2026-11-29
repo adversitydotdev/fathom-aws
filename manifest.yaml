@@ -3,7 +3,7 @@ name: AWS
 version: 0.3.0
 protocol: 1
 publisher: adversity.dev
-description: IAM users and their credentials (from the IAM credential report) and CloudTrail trails with logging status, through a read-only role. Query sources over IAM, EC2, RDS, KMS, CloudTrail, GuardDuty, and S3.
+description: IAM users and their credentials (from the IAM credential report), CloudTrail trails with logging status, and AWS Config rule and conformance-pack compliance, through a read-only role. Query sources over IAM, EC2, RDS, KMS, CloudTrail, GuardDuty, and S3.
 runtime:
   kind: python
   entrypoint: aws_integration:app.run
@@ -39,9 +39,10 @@ egress:
   - "s3.*.us-gov.amazonaws.com"
   - "s3-fips.*.amazonaws.com"
   - "s3-fips.*.us-gov.amazonaws.com"
+  - "config.*.amazonaws.com"
 config:
   - name: region
-    label: Region for CloudTrail and STS
+    label: Region for CloudTrail, Config, and STS
     pattern: "^(us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9]$|us-gov-(west|east)-1"
   - name: regions
     label: Regions that query sources with regions "*" read, comma-separated (defaults to the region)
@@ -49,7 +50,7 @@ config:
     pattern: "^((us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9]|us-gov-(west|east)-1)(,((us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+-[0-9]|us-gov-(west|east)-1))*$"
 auth:
   - kind: aws_role
-    label: Read-only IAM role (SecurityAudit, plus iam:GenerateCredentialReport)
+    label: Read-only IAM role (SecurityAudit, plus iam:GenerateCredentialReport; includes config:Describe* and config:Get*)
 # Query sources (OGRL RFC 0007). Models are aws/api-models-aws (Apache-2.0; see models/NOTICE).
 smithy:
   services:
@@ -105,6 +106,18 @@ resources:
   - name: trails
     version: 1
     schema: schemas/trails.json
+  - name: config/rule-compliance
+    version: 1
+    schema: schemas/config-rule-compliance.json
+    actions:
+      - config:DescribeComplianceByConfigRule
+      - config:DescribeConformancePackCompliance
+      - config:GetConformancePackComplianceDetails
+  - name: config/conformance-pack-compliance
+    version: 1
+    schema: schemas/config-conformance-pack-compliance.json
+    actions:
+      - config:DescribeConformancePackCompliance
 checks: []
 templates:
   - name: console-mfa
@@ -169,4 +182,19 @@ templates:
         runner: rule
         source: dev.adversity.aws/trails@1
         aggregate: items.exists(t, t.logging && t.multi_region && t.log_file_validation)
+        allow_empty: true
+  - name: config-mfa-rule
+    test:
+      name: The mfa-enabled-for-iam-console-access Config rule is compliant
+      method: automated
+      interval: daily
+      description: >
+        When the managed rule is present, it reports COMPLIANT. Rules outside
+        conformance packs are not required to match the name.
+      run:
+        runner: rule
+        source: dev.adversity.aws/config/rule-compliance@1
+        aggregate: >-
+          items.all(r, r.rule_name != "mfa-enabled-for-iam-console-access"
+          || r.compliance_type == "COMPLIANT")
         allow_empty: true
