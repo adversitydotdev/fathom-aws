@@ -11,7 +11,7 @@ Package id `dev.adversity.aws`. Fathom assumes a read-only IAM role in your AWS 
 | `iam-users@1` | IAM credential report (`GenerateCredentialReport`, `GetCredentialReport`) | Console access, MFA, access key age and usage (no secret values) |
 | `trails@1` | CloudTrail `DescribeTrails`, `GetTrailStatus` in the configured region | Multi-region trails, logging, log file validation, delivery status |
 
-**Query sources** ([RFC 0007](https://tools.adversity.dev/rfcs/0007-query-sources/)) over bundled Smithy models in `manifest.yaml` (`smithy.services`): IAM, EC2, RDS, KMS, CloudTrail, GuardDuty, and S3. They return configuration and metadata only. Operations that would return object content, user data, passwords, or similar are listed under `smithy.deny_operations` in the manifest and are blocked.
+**Query sources** ([RFC 0007](https://tools.adversity.dev/rfcs/0007-smithy-query-sources/)) over bundled Smithy models in `manifest.yaml` (`smithy.services`): IAM, EC2, RDS, KMS, CloudTrail, GuardDuty, and S3. They return configuration and metadata only. Operations that would return object content, user data, passwords, or similar are listed under `smithy.deny_operations` in the manifest and are blocked.
 
 **Connection configuration**
 
