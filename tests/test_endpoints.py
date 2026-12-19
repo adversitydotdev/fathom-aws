@@ -8,13 +8,13 @@ from ogrl_integration.http import Request, Response
 from ogrl_integration.testing import Harness
 
 from aws_endpoints import (
-    smithy_endpoint,
     dns_suffix_for,
     iam_signing_region_for,
     partition_for,
     patch_smithy,
     regional_service_url,
     resolve,
+    smithy_endpoint,
     sts_url,
     use_fips,
 )
@@ -117,7 +117,6 @@ def test_smithy_patch_resolves_govcloud_ec2_endpoint():
     assert getattr(smithy, "_aws_endpoints_patched", False)
 
 
-
 @pytest.mark.parametrize("region", ["us-east-1", "us-gov-west-1", "us-gov-east-1"])
 @pytest.mark.parametrize("service", ["ec2", "iam"])
 def test_manifest_endpoints_resolve_like_dns_suffix_templates(region, service):
@@ -128,7 +127,12 @@ def test_manifest_endpoints_resolve_like_dns_suffix_templates(region, service):
 
     def resolve_(template):
         return smithy_endpoint(
-            template, service, region if regional else None, fips=False, log=lambda *_: None, config_region=region
+            template,
+            service,
+            region if regional else None,
+            fips=False,
+            log=lambda *_: None,
+            config_region=region,
         )
 
     assert resolve_(new) == resolve_(old)
