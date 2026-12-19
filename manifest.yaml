@@ -1,6 +1,6 @@
 id: dev.adversity.aws
 name: AWS
-version: 0.3.0
+version: 0.4.0
 protocol: 1
 publisher: adversity.dev
 description: IAM users and their credentials (from the IAM credential report), CloudTrail trails with logging status, and AWS Config rule and conformance-pack compliance, through a read-only role. Query sources over IAM, EC2, RDS, KMS, CloudTrail, GuardDuty, and S3.

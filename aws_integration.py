@@ -29,7 +29,7 @@ from aws_endpoints import patch_smithy, regional_service_url, resolve, sts_url, 
 
 patch_smithy()
 
-app = Integration("dev.adversity.aws", "0.3.0")
+app = Integration("dev.adversity.aws", "0.4.0")
 
 IAM_VERSION = "2010-05-08"
 REPORT_POLLS = 15

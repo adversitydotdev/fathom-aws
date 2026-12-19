@@ -125,7 +125,7 @@ Sessions last up to one hour unless the role maximum is lower.
 
 ## Supported regions and partitions
 
-**Current behavior** (this repository at release 0.3.0):
+**Current behavior** (this repository at release 0.4.0):
 
 | Topic | Behavior |
 |-------|----------|
