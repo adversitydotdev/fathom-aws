@@ -29,7 +29,7 @@ from aws_endpoints import patch_smithy, regional_service_url, resolve, sts_url, 
 
 patch_smithy()
 
-app = Integration("dev.adversity.aws", "0.4.0")
+app = Integration("dev.adversity.aws", "0.4.1")
 
 IAM_VERSION = "2010-05-08"
 REPORT_POLLS = 15
@@ -254,7 +254,7 @@ def _compliance_contributor_count(compliance: dict) -> int:
     return int(count or 0)
 
 
-@app.resource("config/rule-compliance", version=1)
+@app.resource("config-rule-compliance", version=1)
 def config_rule_compliance(ctx):
     region = _region(ctx)
     account = _account(ctx, region)
@@ -275,7 +275,7 @@ def config_rule_compliance(ctx):
             }
 
 
-@app.resource("config/conformance-pack-compliance", version=1)
+@app.resource("config-conformance-pack-compliance", version=1)
 def config_conformance_pack_compliance(ctx):
     region = _region(ctx)
     account = _account(ctx, region)

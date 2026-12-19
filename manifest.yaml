@@ -1,6 +1,6 @@
 id: dev.adversity.aws
 name: AWS
-version: 0.4.0
+version: 0.4.1
 protocol: 1
 publisher: adversity.dev
 description: IAM users and their credentials (from the IAM credential report), CloudTrail trails with logging status, and AWS Config rule and conformance-pack compliance, through a read-only role. Query sources over IAM, EC2, RDS, KMS, CloudTrail, GuardDuty, and S3.
@@ -56,26 +56,26 @@ smithy:
   services:
     iam:
       model: models/iam-2010-05-08.json
-      endpoint: "https://iam.{dns_suffix}"
+      endpoint: "https://iam.amazonaws.com"
       signing_region: us-east-1
     ec2:
       model: models/ec2-2016-11-15.json
-      endpoint: "https://ec2.{region}.{dns_suffix}"
+      endpoint: "https://ec2.{region}.amazonaws.com"
     rds:
       model: models/rds-2014-10-31.json
-      endpoint: "https://rds.{region}.{dns_suffix}"
+      endpoint: "https://rds.{region}.amazonaws.com"
     kms:
       model: models/kms-2014-11-01.json
-      endpoint: "https://kms.{region}.{dns_suffix}"
+      endpoint: "https://kms.{region}.amazonaws.com"
     cloudtrail:
       model: models/cloudtrail-2013-11-01.json
-      endpoint: "https://cloudtrail.{region}.{dns_suffix}"
+      endpoint: "https://cloudtrail.{region}.amazonaws.com"
     guardduty:
       model: models/guardduty-2017-11-28.json
-      endpoint: "https://guardduty.{region}.{dns_suffix}"
+      endpoint: "https://guardduty.{region}.amazonaws.com"
     s3:  # path-style; list buckets per region with params {BucketRegion: $region}
       model: models/s3-2006-03-01.json
-      endpoint: "https://s3.{region}.{dns_suffix}"
+      endpoint: "https://s3.{region}.amazonaws.com"
   # Reads that return content or secrets rather than configuration.
   deny_operations:
     - ec2.GetPasswordData                 # encrypted Windows administrator password
@@ -106,18 +106,12 @@ resources:
   - name: trails
     version: 1
     schema: schemas/trails.json
-  - name: config/rule-compliance
+  - name: config-rule-compliance
     version: 1
     schema: schemas/config-rule-compliance.json
-    actions:
-      - config:DescribeComplianceByConfigRule
-      - config:DescribeConformancePackCompliance
-      - config:GetConformancePackComplianceDetails
-  - name: config/conformance-pack-compliance
+  - name: config-conformance-pack-compliance
     version: 1
     schema: schemas/config-conformance-pack-compliance.json
-    actions:
-      - config:DescribeConformancePackCompliance
 checks: []
 templates:
   - name: console-mfa
@@ -186,6 +180,7 @@ templates:
   - name: config-mfa-rule
     test:
       name: The mfa-enabled-for-iam-console-access Config rule is compliant
+      control_ref: control--ogrl-ac-05
       method: automated
       interval: daily
       description: >
@@ -193,7 +188,7 @@ templates:
         conformance packs are not required to match the name.
       run:
         runner: rule
-        source: dev.adversity.aws/config/rule-compliance@1
+        source: dev.adversity.aws/config-rule-compliance@1
         aggregate: >-
           items.all(r, r.rule_name != "mfa-enabled-for-iam-console-access"
           || r.compliance_type == "COMPLIANT")

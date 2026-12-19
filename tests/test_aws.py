@@ -107,7 +107,7 @@ def test_validate_signs_with_the_role_session():
 
 
 def test_config_rule_compliance_merges_pack_membership():
-    rules = {i["rule_name"]: i for i in collect("config/rule-compliance", "config-rule-compliance").items}
+    rules = {i["rule_name"]: i for i in collect("config-rule-compliance", "config-rule-compliance").items}
     mfa = rules["mfa-enabled-for-iam-console-access"]
     assert (mfa["compliance_type"], mfa["conformance_pack"], mfa["non_compliant_resource_count"]) == (
         "NON_COMPLIANT",
@@ -120,7 +120,7 @@ def test_config_rule_compliance_merges_pack_membership():
 
 
 def test_conformance_pack_compliance_lists_pack_status():
-    collected = collect("config/conformance-pack-compliance", "config-conformance-pack-compliance")
+    collected = collect("config-conformance-pack-compliance", "config-conformance-pack-compliance")
     packs = {i["conformance_pack"]: i for i in collected.items}
     cmmc = packs["cmmc2-level2-pack"]
     assert (cmmc["compliance_status"], cmmc["non_compliant_rule_count"]) == ("NON_COMPLIANT", 1)

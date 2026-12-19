@@ -1,6 +1,6 @@
 [project]
 name = "ogrl-aws"
-version = "0.4.0"
+version = "0.4.1"
 description = "AWS integration for OGRL (RFC 0005): IAM users and credentials, CloudTrail trails, AWS Config compliance, and query sources over AWS Smithy models (RFC 0007)."
 license = "Apache-2.0"
 requires-python = ">=3.12"

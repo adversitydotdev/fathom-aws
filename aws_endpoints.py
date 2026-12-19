@@ -98,7 +98,12 @@ def smithy_endpoint(
     log: LogFn,
     config_region: str,
 ) -> tuple[str, str]:
-    """Return endpoint URL and SigV4 signing region for a manifest service entry."""
+    """Return endpoint URL and SigV4 signing region for a manifest service entry.
+
+    Manifest endpoints name the commercial suffix (RFC 0007 allows only `{region}`);
+    `amazonaws.com` stands for the region's partition DNS suffix here.
+    """
+    template = template.replace("amazonaws.com", "{dns_suffix}")
     if region:
         suffix = dns_suffix_for(region)
         base = template.replace("{region}", region).replace("{dns_suffix}", suffix).rstrip("/")
@@ -113,7 +118,7 @@ def smithy_endpoint(
 
 
 def patch_smithy() -> None:
-    """Resolve {dns_suffix} and FIPS hosts when the integration runs Smithy query sources."""
+    """Resolve partition DNS suffixes and FIPS hosts when the integration runs Smithy query sources."""
     from ogrl_integration import smithy
 
     if getattr(smithy, "_aws_endpoints_patched", False):

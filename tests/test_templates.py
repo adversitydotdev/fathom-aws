@@ -31,7 +31,7 @@ def test_identity_templates(monkeypatch):
 
 
 def test_config_mfa_rule_template(monkeypatch):
-    rules = collect("config/rule-compliance", "config-rule-compliance", monkeypatch)
+    rules = collect("config-rule-compliance", "config-rule-compliance", monkeypatch)
     assert evaluate(template("config-mfa-rule"), rules)[2] is False
     passing = [{**rules[0], "compliance_type": "COMPLIANT"}]
     assert evaluate(template("config-mfa-rule"), passing)[2] is True
@@ -42,3 +42,12 @@ def test_audit_logging_template(monkeypatch):
     assert evaluate(template("audit-logging"), trails)[2] is True
     dev_only = [t for t in trails if t["name"] == "dev-trail"]
     assert evaluate(template("audit-logging"), dev_only)[2] is False
+
+
+def test_every_template_test_names_a_control():
+    """A test without control_ref is rejected when the template is enabled (RFC 0001 test fields)."""
+    import yaml
+
+    manifest = yaml.safe_load((Path(__file__).parent.parent / "manifest.yaml").read_text())
+    missing = [t["name"] for t in manifest["templates"] if not t["test"].get("control_ref")]
+    assert missing == []

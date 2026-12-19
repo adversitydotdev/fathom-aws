@@ -100,6 +100,15 @@ Add an inline policy (or customer-managed policy) for the credential report acti
 
 `iam:GenerateCredentialReport` and `iam:GetCredentialReport` have no resource-level permissions in IAM.
 
+The AWS Config resources call these actions (all read-only):
+
+| Resource | Actions |
+|---|---|
+| `config-rule-compliance` | `config:DescribeComplianceByConfigRule`, `config:DescribeConformancePackCompliance`, `config:GetConformancePackComplianceDetails` |
+| `config-conformance-pack-compliance` | `config:DescribeConformancePackCompliance` |
+
+If your role's policies don't already grant them, add them to the inline policy above.
+
 ## ExternalId flow
 
 RFC 0005 states that Fathom generates a unique `external_id` per `aws_role` connection when the connection is created. The operator must put that value in the role trust policy. Fathom does not accept a caller-supplied ExternalId ([adversitydotdev/fathom#26](https://github.com/adversitydotdev/fathom/issues/26)).
@@ -125,7 +134,7 @@ Sessions last up to one hour unless the role maximum is lower.
 
 ## Supported regions and partitions
 
-**Current behavior** (this repository at release 0.4.0):
+**Current behavior** (this repository at release 0.4.1):
 
 | Topic | Behavior |
 |-------|----------|

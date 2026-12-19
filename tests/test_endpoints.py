@@ -8,6 +8,7 @@ from ogrl_integration.http import Request, Response
 from ogrl_integration.testing import Harness
 
 from aws_endpoints import (
+    smithy_endpoint,
     dns_suffix_for,
     iam_signing_region_for,
     partition_for,
@@ -114,3 +115,20 @@ def test_smithy_patch_resolves_govcloud_ec2_endpoint():
     from ogrl_integration import smithy
 
     assert getattr(smithy, "_aws_endpoints_patched", False)
+
+
+
+@pytest.mark.parametrize("region", ["us-east-1", "us-gov-west-1", "us-gov-east-1"])
+@pytest.mark.parametrize("service", ["ec2", "iam"])
+def test_manifest_endpoints_resolve_like_dns_suffix_templates(region, service):
+    """RFC 0007 allows only {region}, so manifest endpoints name amazonaws.com; it resolves per partition."""
+    regional = service != "iam"
+    new = f"https://{service}.{{region}}.amazonaws.com" if regional else f"https://{service}.amazonaws.com"
+    old = f"https://{service}.{{region}}.{{dns_suffix}}" if regional else f"https://{service}.{{dns_suffix}}"
+
+    def resolve_(template):
+        return smithy_endpoint(
+            template, service, region if regional else None, fips=False, log=lambda *_: None, config_region=region
+        )
+
+    assert resolve_(new) == resolve_(old)
