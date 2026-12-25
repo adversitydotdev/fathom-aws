@@ -4,6 +4,7 @@ version: 0.4.1
 protocol: 1
 publisher: adversity.dev
 description: IAM users and their credentials (from the IAM credential report), CloudTrail trails with logging status, and AWS Config rule and conformance-pack compliance, through a read-only role. Query sources over IAM, EC2, RDS, KMS, CloudTrail, GuardDuty, and S3.
+library: ">=0.3.0"  # ogrl-library versions whose ids the templates use (RFC 0005 section 3)
 runtime:
   kind: python
   entrypoint: aws_integration:app.run
